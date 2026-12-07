@@ -170,7 +170,7 @@ def validate_metadata(raw, settings):
 
 
 class App:
-    def __init__(self, settings, store):
+    def __init__(self, settings: Settings | None, store):
         self.settings = settings
         self.store = store
         self.ingest_slots = threading.BoundedSemaphore(2)
@@ -186,10 +186,12 @@ class App:
         path = env['PATH_INFO']
         method = env['REQUEST_METHOD']
         if method == 'GET' and path == '/healthz':
-            return 200, {'ok': True}
+            return 200, {'ok': True, 'mode': 'setup'} if self.settings is None else {'ok': True}
         job_id = path.removeprefix('/v1/jobs/')
         if path == job_id or not DIGEST.fullmatch(job_id):
             return 404, {'error': 'Adres bulunamadı.'}
+        if self.settings is None:
+            return 503, {'error': 'Bot kurulum modunda. Yükleme kapalı.'}
         auth = env.get('HTTP_AUTHORIZATION', '').encode()
         if not hmac.compare_digest(auth, ('Bearer ' + self.settings.upload_token).encode()):
             return 401, {'error': 'Yükleme anahtarı geçersiz.'}
@@ -403,7 +405,10 @@ def run_worker(settings, store):
 def create_app():
     os.umask(0o077)
     logging.basicConfig(level=logging.INFO, format='%(levelname)s %(message)s')
-    settings = Settings.from_env()
+    settings = None if os.environ.get('SETUP_MODE') == '1' else Settings.from_env()
     store = Store(Path(os.environ.get('DATA_DIR', '/data')))
+    if settings is None:
+        LOG.info('Kurulum modu etkin. YouTube ve Telegram işlemleri kapalı.')
+        return App(settings, store)
     threading.Thread(target=run_worker, args=(settings, store), daemon=True).start()
     return App(settings, store)

@@ -35,6 +35,8 @@ python .\setup_access.py youtube `
 | `CHANNELS_JSON` | Yetkilendirme yardımcısının oluşturduğu JSON dosyasının tek satırlık içeriği. Coolify’da değeri **Literal** olarak saklayın. |
 | `MAX_UPLOAD_BYTES` | İsteğe bağlı. Varsayılan 2 GiB (`2147483648`). |
 
+İlk dağıtımı anahtarları girmeden sınamak için geçici olarak `SETUP_MODE=1` ekleyebilirsiniz. Bu modda `/healthz` yanıtı `{"ok":true,"mode":"setup"}` olur ve bot yükleme kabul etmez. Canlıya geçerken gerçek çalışma zamanı değişkenlerini girin, `SETUP_MODE` değerini `0` yapın ve yeniden dağıtın. Coolify’da ayrı sağlık kontrolü kullanıyorsanız **Container command** için `python /app/healthcheck.py` girin.
+
 4. Coolify uygulamasında **Advanced → Deployment → Auto deploy → Deploy on push (webhooks)** seçeneğini açın. **Webhooks → Manual Git Webhooks → GitHub** bölümünde bir webhook sırrı üretip kaydedin ve GitHub için gösterilen URL’yi kopyalayın. GitHub deposunda **Settings → Webhooks → Add webhook** ekranına bu URL’yi ve aynı sırrı girin. **Content type** `application/json`, **SSL verification** açık, olay seçimi **Just the push event** olmalı. [Coolify GitHub webhook ayarları](https://coolify.io/docs/applications/deployments/manual-webhooks)
 5. İlk dağıtımı başlatın, uygulamanın `/healthz` yanıtını ve dağıtım günlüğünü kontrol edin. Daha sonra `main` dalına push geldiğinde GitHub’daki **Recent deliveries** bölümünden teslimatı ve Coolify’da o commit için başlatılan Docker build’i doğrulayın. GitHub Actions aynı commit için testleri ve ayrı bir Docker build kontrolünü çalıştırır. Canlı dağıtımı Coolify webhook’u başlatır.
 

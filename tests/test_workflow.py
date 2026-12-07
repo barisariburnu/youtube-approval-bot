@@ -2,11 +2,13 @@ import base64
 import hashlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from approval import App, Channel, Settings, Store, handle_callback, work_once
+from approval import App, Channel, Settings, Store, create_app, handle_callback, work_once
 from providers import APIError, YouTube
 
 
@@ -109,6 +111,15 @@ class WorkflowTests(unittest.TestCase):
         work_once(self.settings, self.store, self.youtube)
         self.assertEqual(self.store.get(self.job_id)['state'], 'deleted')
         self.assertEqual([call[0] for call in self.youtube.calls], ['upload', 'delete'])
+
+    def test_setup_mode_starts_without_credentials_or_workers(self):
+        with patch.dict(os.environ, {'SETUP_MODE': '1', 'DATA_DIR': self.tmp.name}, clear=True), \
+                patch('approval.threading.Thread') as thread:
+            app = create_app()
+        thread.assert_not_called()
+        self.assertEqual(app.route({'REQUEST_METHOD': 'GET', 'PATH_INFO': '/healthz'}), (200, {'ok': True, 'mode': 'setup'}))
+        code, _ = app.route({'REQUEST_METHOD': 'PUT', 'PATH_INFO': '/v1/jobs/' + self.job_id})
+        self.assertEqual(code, 503)
 
 
 class ProviderTests(unittest.TestCase):
