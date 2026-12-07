@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.sqlite3*
+*.part
+*.mp4
+*.zip
+data/
+secrets/
+client_secret*.json
+channels.local.json
