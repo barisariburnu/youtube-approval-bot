@@ -16,7 +16,7 @@ from approval import CHANNEL_ID, CHANNEL_SLUG
 from providers import APIError, SCOPE, Telegram, channel_ids, google_token
 
 
-def request_code(client_id, verifier):
+def request_code(client_id, verifier, scope=SCOPE):
     state = secrets.token_urlsafe(24)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip('=')
     result = {}
@@ -41,7 +41,7 @@ def request_code(client_id, verifier):
         server.timeout = 2
         redirect = f'http://127.0.0.1:{server.server_port}/'
         url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urlencode({
-            'client_id': client_id, 'redirect_uri': redirect, 'response_type': 'code', 'scope': SCOPE,
+            'client_id': client_id, 'redirect_uri': redirect, 'response_type': 'code', 'scope': scope,
             'access_type': 'offline', 'prompt': 'select_account consent', 'code_challenge': challenge,
             'code_challenge_method': 'S256', 'state': state,
         })

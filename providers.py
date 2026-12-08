@@ -96,7 +96,7 @@ class YouTube:
         label = f'YouTube işlemi başarısız (HTTP {code}' + (f', {safe_reason}' if safe_reason else '') + ').'
         raise APIError(label, code, retryable)
 
-    def upload(self, channel, job, path, save_session):
+    def upload(self, channel, job, path, save_session, *, privacy='private'):
         token = self.verified_token(channel)
         item = json.loads(job['metadata'])
         size = item['size']
@@ -106,13 +106,13 @@ class YouTube:
             self.validate_session(session)
             response = self.upload_part(token, session, size, None, b'')
             if response[0] != 308:
-                return self.uploaded_id(channel, response[2])
+                return self.uploaded_id(channel, response[2], privacy=privacy)
             offset = self.next_offset(response[1], size)
         else:
             _, headers, _ = self.api(token, 'POST', UPLOAD + '?uploadType=resumable&part=snippet,status&notifySubscribers=true',
                                      payload={'snippet': {'title': item['title'], 'description': item['description'],
                                                           'categoryId': item['category']},
-                                              'status': {'privacyStatus': 'private',
+                                              'status': {'privacyStatus': privacy,
                                                          'selfDeclaredMadeForKids': item['made_for_kids'],
                                                          'containsSyntheticMedia': item['synthetic']}},
                                      headers={'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': str(size)})
@@ -128,7 +128,7 @@ class YouTube:
                     raise APIError('Sunucudaki yükleme dosyası eksik.')
                 code, headers, result = self.upload_part(token, session, size, offset, data)
                 if code != 308:
-                    return self.uploaded_id(channel, result)
+                    return self.uploaded_id(channel, result, privacy=privacy)
                 next_offset = self.next_offset(headers, size)
                 if next_offset <= offset:
                     raise APIError('YouTube yükleme ilerlemesi doğrulanamadı.', retry=True)
@@ -163,11 +163,11 @@ class YouTube:
         raise APIError('YouTube yükleme aralığı doğrulanamadı.', retry=True)
 
     @staticmethod
-    def uploaded_id(channel, result):
+    def uploaded_id(channel, result, *, privacy='private'):
         video_id = result.get('id', '')
         if (not VIDEO_ID.fullmatch(video_id) or result.get('snippet', {}).get('channelId') != channel.channel_id
-                or result.get('status', {}).get('privacyStatus') != 'private'):
-            raise APIError('Yükleme sonucu, kanal ve özel görünürlük bilgisiyle birlikte doğrulanamadı. Studio’yu kontrol edin.')
+                or result.get('status', {}).get('privacyStatus') != privacy):
+            raise APIError('Yükleme sonucu, kanal ve istenen görünürlük bilgisiyle birlikte doğrulanamadı. Studio’yu kontrol edin.')
         return video_id
 
     def decide(self, channel, job, action):
